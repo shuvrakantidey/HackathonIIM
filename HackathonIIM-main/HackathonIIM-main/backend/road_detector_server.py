@@ -31,11 +31,18 @@ def set_source(value):
         status_text = 'NOT CONNECTED' if not value else 'CONNECTING TO CAMERA…'
 
 def get_capture():
-    global cap, connected, status_text
+    global cap
     with lock:
-        if cap is None and source:
-            cap = cv2.VideoCapture(source)
-            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        if cap is not None or not source:
+            return cap
+        src = source
+    c = cv2.VideoCapture(src)          # opened outside the lock
+    c.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+    with lock:
+        if source == src and cap is None:
+            cap = c
+        else:
+            c.release()
         return cap
 
 def placeholder(text):
